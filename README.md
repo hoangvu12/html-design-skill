@@ -36,6 +36,9 @@ node scripts/generate.mjs --palette sage --fonts technical --radius crisp --moti
 # rebuild a screenshot faithfully
 node scripts/generate.mjs --image ref.png --out rebuild.html "rebuild this dashboard"
 
+# rebuild a screen recording, motion included
+node scripts/generate.mjs --video ref.mp4 --out rebuild.html "rebuild this flow with its animations"
+
 # small change, minimal diff
 node scripts/generate.mjs --in pricing.html "make the CTA emerald green"
 

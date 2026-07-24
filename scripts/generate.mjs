@@ -15,6 +15,7 @@ import {
   buildSystemInstruction,
   buildDesignSystemBlock,
   extractHtml,
+  postProcessHtml,
   ICON_LIBRARIES,
   INTENTS,
 } from "./lib/prompt.mjs";
@@ -44,6 +45,7 @@ Options:
   --icons <key>     ${Object.keys(ICON_LIBRARIES).join(", ")} (default: lucide)
   --design <file>   DESIGN.md design system to use as prompt context
   --image <file|url> reference screenshot (png/jpg/webp/gif), repeatable
+  --video <file|url> reference screen recording (mp4/webm/mov), repeatable
   --temperature <n> default 1
   --stdout          print HTML instead of writing a file
   -h, --help
@@ -65,7 +67,7 @@ if (argv.includes("--list-tokens")) {
   process.exit(0);
 }
 
-const opts = { images: [], tokens: {}, polish: [], sections: [] };
+const opts = { images: [], videos: [], tokens: {}, polish: [], sections: [] };
 const positional = [];
 
 /** Accepts both `--polish a,b` and repeated `--polish a --polish b`. */
@@ -92,6 +94,7 @@ for (let i = 0; i < argv.length; i++) {
   else if (a === "--icons") opts.icons = val();
   else if (a === "--design") opts.design = val();
   else if (a === "--image") opts.images.push(val());
+  else if (a === "--video") opts.videos.push(val());
   else if (a === "--temperature") opts.temperature = Number(val());
   else if (a === "--stdout") opts.stdout = true;
   // Token groups share one shape, so resolve them generically rather than
@@ -118,7 +121,7 @@ if (!prompt) {
 // create's "be creative with layouts" pull actively fights fidelity there.
 const intent =
   opts.intent ||
-  (opts.in ? "iterate" : opts.images.length ? "recreate" : "create");
+  (opts.in ? "iterate" : opts.images.length || opts.videos.length ? "recreate" : "create");
 if (!INTENTS.includes(intent)) {
   console.error(`Unknown intent "${intent}". Expected: ${INTENTS.join(", ")}`);
   process.exit(1);
@@ -129,8 +132,8 @@ if ((intent === "iterate" || intent === "remix") && !opts.in) {
   console.error(`--intent ${intent} needs --in <file> to work from.`);
   process.exit(1);
 }
-if (intent === "recreate" && !opts.in && !opts.images.length) {
-  console.error(`--intent recreate needs --in <file> or --image <file|url>.`);
+if (intent === "recreate" && !opts.in && !opts.images.length && !opts.videos.length) {
+  console.error(`--intent recreate needs --in <file>, --image, or --video.`);
   process.exit(1);
 }
 if (opts.icons && !ICON_LIBRARIES[opts.icons]) {
@@ -148,7 +151,7 @@ const outPath = opts.out || opts.in || "design.html";
 // Build request parts
 // ---------------------------------------------------------------------------
 
-const MIME = {
+const IMAGE_MIME = {
   ".png": "image/png",
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
@@ -156,12 +159,22 @@ const MIME = {
   ".gif": "image/gif",
 };
 
+const VIDEO_MIME = {
+  ".mp4": "video/mp4",
+  ".m4v": "video/mp4",
+  ".webm": "video/webm",
+  ".mov": "video/quicktime",
+  ".mpeg": "video/mpeg",
+  ".mpg": "video/mpg",
+};
+
 // Inline data rides in the request body, so this is bounded by the request
 // limit rather than by disk. Warn well before the model starts rejecting them.
 const MAX_IMAGE_BYTES = 7 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 15 * 1024 * 1024;
 
-/** Loads an image from a local path or an http(s) URL. */
-async function loadImage(ref) {
+/** Loads media from a local path or an http(s) URL, typed by a MIME table. */
+async function loadMedia(ref, mime) {
   if (/^https?:\/\//i.test(ref)) {
     const res = await fetch(ref);
     if (!res.ok) {
@@ -171,41 +184,58 @@ async function loadImage(ref) {
     // strings or no extension at all.
     const ct = (res.headers.get("content-type") || "").split(";")[0].trim();
     const buf = Buffer.from(await res.arrayBuffer());
-    const mimeType = Object.values(MIME).includes(ct)
+    const mimeType = Object.values(mime).includes(ct)
       ? ct
-      : MIME[extname(new URL(ref).pathname).toLowerCase()];
+      : mime[extname(new URL(ref).pathname).toLowerCase()];
     if (!mimeType) {
       throw new Error(`unsupported content-type "${ct || "unknown"}"`);
     }
     return { mimeType, buf };
   }
-  const mimeType = MIME[extname(ref).toLowerCase()];
-  if (!mimeType) throw new Error(`unsupported image type`);
+  const mimeType = mime[extname(ref).toLowerCase()];
+  if (!mimeType) throw new Error(`unsupported file type`);
   return { mimeType, buf: await readFile(ref) };
 }
 
 const parts = [];
 
-// Images first so the model has visual context before the instruction.
-for (const img of opts.images) {
-  let loaded;
-  try {
-    loaded = await loadImage(img);
-  } catch (e) {
-    console.error(`Could not load image ${img}: ${e.message}`);
-    process.exit(1);
-  }
-  if (loaded.buf.length > MAX_IMAGE_BYTES) {
+// Media first so the model has visual context before the instruction.
+for (const { refs, mime, max, label } of [
+  { refs: opts.images, mime: IMAGE_MIME, max: MAX_IMAGE_BYTES, label: "Image" },
+  { refs: opts.videos, mime: VIDEO_MIME, max: MAX_VIDEO_BYTES, label: "Video" },
+]) {
+  for (const ref of refs) {
+    let loaded;
+    try {
+      loaded = await loadMedia(ref, mime);
+    } catch (e) {
+      console.error(`Could not load ${label.toLowerCase()} ${ref}: ${e.message}`);
+      process.exit(1);
+    }
+    if (loaded.buf.length > max) {
+      console.error(
+        `${label} ${ref} is ${(loaded.buf.length / 1e6).toFixed(1)}MB — too large to inline. Reduce it below ${max / 1e6}MB.`,
+      );
+      process.exit(1);
+    }
     console.error(
-      `Image ${img} is ${(loaded.buf.length / 1e6).toFixed(1)}MB — too large to inline. Resize it below ${MAX_IMAGE_BYTES / 1e6}MB.`,
+      `${label}:  ${ref} (${loaded.mimeType}, ${Math.round(loaded.buf.length / 1024)}KB)`,
     );
-    process.exit(1);
+    parts.push({
+      inlineData: { mimeType: loaded.mimeType, data: loaded.buf.toString("base64") },
+    });
   }
-  console.error(
-    `Image:  ${img} (${loaded.mimeType}, ${Math.round(loaded.buf.length / 1024)}KB)`,
-  );
+}
+
+// A video carries what a screenshot can't: motion. Say so explicitly, or the
+// model treats it as a single frame and drops the animation work.
+if (opts.videos.length) {
   parts.push({
-    inlineData: { mimeType: loaded.mimeType, data: loaded.buf.toString("base64") },
+    text:
+      "The attached video is a screen recording of the reference page, including its motion. " +
+      "Match both the visual design and the observed behavior: entrance animations and their " +
+      "timing/stagger, scroll effects, hover states, and transitions. Reproduce durations and " +
+      "easing as closely as you can measure them from the recording.",
   });
 }
 
@@ -300,12 +330,13 @@ try {
     temperature: Number.isFinite(opts.temperature) ? opts.temperature : 1,
   });
 
-  const html = extractHtml(text);
-  if (!html) {
+  const extracted = extractHtml(text);
+  if (!extracted) {
     console.error("No HTML found in the model response. Raw output:\n");
     console.error(text.slice(0, 1000));
     process.exit(1);
   }
+  const html = postProcessHtml(extracted);
 
   if (opts.stdout) {
     process.stdout.write(html);

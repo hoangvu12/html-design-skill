@@ -12,8 +12,13 @@ The generator calls Gemini; aura's own testing ranks it well for exactly this jo
 - Image-to-HTML with a reference lands "90% perfect on the first try"; complex layouts and animations that trip up other models work. (gemini-3-changes-everything)
 - Named default-output failure: "generic purple landing pages with rounded corners." The fix is style anchors and reference images in the prompt — not a different model.
 - A screenshot outperforms ~1,000 words of description: it carries fonts, colors, grid-vs-flex, and icon choices, and models are good at detecting fonts from images.
-- Aura routes small text/color edits to a faster model and keeps Gemini for UI/layout. Everything here goes through Gemini; the equivalent discipline is `iterate` with tightly-scoped requests.
+- Aura routes small text/color edits to a faster model (GPT-5.1 — image analysis "basically instant") and keeps Gemini for UI/layout. Everything here goes through Gemini; the equivalent discipline is `iterate` with tightly-scoped requests.
 - Known failure to audit for: **broken image URLs**. Checking every `<img src>` resolves is the minimum polish step.
+
+Cross-model context, from aura's head-to-head comparisons (generation here stays on Gemini; this is for judging where the surrounding agent adds value):
+
+- GPT-5.5 Thinking wins on premium visual polish — spacing, depth, shadows, hierarchy, typography "taste".
+- Claude (Opus/Claude Code) wins on workflow: direct file editing, replacing assets in place, keeping context across files, iterating from plain-language feedback. That's exactly the role the agent plays around `generate.mjs`.
 
 ## Reference-image prompts
 
@@ -66,6 +71,7 @@ Shaders must name the technology, or the model fakes the effect in CSS and fails
 - "Create a shader background using Three.js with floating particles"
 - "Add an iridescent silk effect to the hero section background"
 - "Implement a water ripple shader effect behind the content"
+- "Add interactive rain to the hero with ripple response and glassy refraction, reacting to cursor/touch; keep the copy readable under the motion"
 
 ## Guard phrases
 

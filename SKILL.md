@@ -46,7 +46,7 @@ The single biggest quality lever. Usually inferred correctly from the flags, but
 | Nothing exists yet | `create` | default |
 | A page exists, user wants a change | `iterate` | `--in` is passed |
 | Adapt an existing page into a different one | `remix` | never — pass explicitly |
-| Reproduce a reference faithfully | `recreate` | `--image` with no `--in` |
+| Reproduce a reference faithfully | `recreate` | `--image` or `--video` with no `--in` |
 
 `iterate` is the one that matters most in practice: it clamps the model to a minimal diff so "make the CTA green" doesn't trigger a redesign. `recreate` matters because `create`'s "be creative with fonts and layouts" actively fights fidelity — never use `create` for a screenshot rebuild.
 
@@ -108,6 +108,9 @@ node scripts/generate.mjs --palette sage --fonts technical --radius crisp --moti
 
 # from a reference screenshot — local path or URL, repeatable
 node scripts/generate.mjs --image ref.png --out rebuild.html "rebuild this dashboard"
+
+# from a screen recording — rebuilds the motion too: entrances, hovers, transitions
+node scripts/generate.mjs --video ref.mp4 --out rebuild.html "rebuild this flow with its animations"
 
 # iterate (overwrites in place unless --out differs)
 node scripts/generate.mjs --in pricing.html "make the CTA emerald green"

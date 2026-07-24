@@ -136,7 +136,11 @@ const QUALITY_FLOOR =
   "\n- Every interactive element has a visible focus state; never outline:none without a replacement." +
   "\n- Buttons at least 44px tall on mobile, ~16px between interactive elements." +
   "\n- Body text reaches 4.5:1 contrast. Subtle is good; illegible is not." +
-  "\n- aria-label on every icon-only button.";
+  "\n- aria-label on every icon-only button." +
+  "\n- Every state the page's own JS can enter (tab switch, toggle, modal open) also lays out " +
+  "correctly: swapped panels live in normal document flow and take the hidden panel's place. " +
+  "Never absolutely position a content panel over in-flow content — absolute positioning is for " +
+  "decorative overlays, not for content that replaces other content.";
 // Deliberately NOT here: "no arbitrary px font sizes". It was tried in this
 // block and failed — 7 violations before, 10 after. The floor works for
 // additive fixes (append a media query) but not for pervasive constraints that
@@ -168,6 +172,8 @@ const RECREATE_ADDON =
   " border treatment, and spacing you observe — measure against the reference rather than substituting defaults." +
   " Transcribe every visible label, number, and heading exactly as written. Rebuild bespoke shapes, gradients," +
   " glows, and diagrams as faithfully as you can rather than approximating them with generic components." +
+  " When the reference stacks controls, text, and cards in one column, reproduce the shared column width and" +
+  " text alignment exactly — don't give each element its own width." +
   " Do not flatten distinctive source structures into a generic card grid, and do not swap the color mode." +
   // Fidelity and the type rules genuinely conflict here, and left unresolved
   // the model reaches for text-[11px] to match a small label exactly — which
@@ -296,4 +302,80 @@ export function extractHtml(text) {
   if (/^<(!doctype|html)/i.test(bare)) return bare;
 
   return null;
+}
+
+// ---------------------------------------------------------------------------
+// Deterministic post-processing. These two rules are prompted for AND enforced
+// here, because measured output shows the model keeps violating them anyway —
+// they're the QUALITY_FLOOR note's "pervasive constraints" that prompt text
+// alone doesn't hold.
+// ---------------------------------------------------------------------------
+
+/** Tailwind text scale in px, for snapping arbitrary sizes to a step. */
+const TEXT_STEPS = [
+  ["text-xs", 12],
+  ["text-sm", 14],
+  ["text-base", 16],
+  ["text-lg", 18],
+  ["text-xl", 20],
+  ["text-2xl", 24],
+  ["text-3xl", 30],
+  ["text-4xl", 36],
+  ["text-5xl", 48],
+  ["text-6xl", 60],
+  ["text-7xl", 72],
+  ["text-8xl", 96],
+  ["text-9xl", 128],
+];
+
+/**
+ * Replaces arbitrary pixel font sizes (text-[13px]) with the nearest Tailwind
+ * step, flooring at text-xs — the accessibility floor holds even when the
+ * reference genuinely uses smaller type.
+ */
+export function snapFontSizes(html) {
+  return html.replace(/text-\[(\d+(?:\.\d+)?)px\]/g, (_, px) => {
+    const n = Number(px);
+    let best = TEXT_STEPS[0];
+    for (const step of TEXT_STEPS) {
+      if (Math.abs(step[1] - n) < Math.abs(best[1] - n)) best = step;
+    }
+    return best[0];
+  });
+}
+
+/**
+ * Moves utility classes off <html> and onto <body>, where they belong.
+ * scroll-smooth and dark stay — they only work on the root element.
+ */
+export function fixHtmlClasses(html) {
+  const htmlTag = html.match(/<html\b[^>]*>/i);
+  if (!htmlTag) return html;
+  const classAttr = htmlTag[0].match(/\sclass\s*=\s*"([^"]*)"/i);
+  if (!classAttr) return html;
+
+  const keep = [];
+  const move = [];
+  for (const cls of classAttr[1].split(/\s+/).filter(Boolean)) {
+    (cls === "scroll-smooth" || cls === "dark" ? keep : move).push(cls);
+  }
+  if (!move.length) return html;
+
+  const newHtmlTag = keep.length
+    ? htmlTag[0].replace(classAttr[0], ` class="${keep.join(" ")}"`)
+    : htmlTag[0].replace(classAttr[0], "");
+  let out = html.replace(htmlTag[0], newHtmlTag);
+
+  const bodyTag = out.match(/<body\b[^>]*>/i);
+  if (!bodyTag) return out;
+  const bodyClass = bodyTag[0].match(/\sclass\s*=\s*"([^"]*)"/i);
+  const newBodyTag = bodyClass
+    ? bodyTag[0].replace(bodyClass[0], ` class="${move.join(" ")} ${bodyClass[1]}"`)
+    : bodyTag[0].replace(/<body\b/i, `<body class="${move.join(" ")}"`);
+  return out.replace(bodyTag[0], newBodyTag);
+}
+
+/** The full deterministic pass generate.mjs runs on extracted HTML. */
+export function postProcessHtml(html) {
+  return fixHtmlClasses(snapFontSizes(html));
 }

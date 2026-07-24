@@ -34,6 +34,8 @@ Type shouldn't hold its desktop size on a phone. Aura's published ramp:
 
 Express these with responsive Tailwind steps (`text-2xl md:text-4xl lg:text-5xl`), never arbitrary px — the rule against `text-[Npx]` still holds. The px column is for picking the right step, not for writing.
 
+Fluid typography via `clamp()` is the alternative when a design genuinely wants continuous scaling: headings `clamp(32px, 5vw, 64px)`, subheadings `clamp(24px, 3vw, 36px)`, body `clamp(16px, 1vw, 18px)`. This is CSS, not a Tailwind class, so it doesn't violate the no-`text-[Npx]` rule — but prefer responsive steps unless the brief asks for fluid type.
+
 ## Fonts
 
 A shortlist that reliably looks current. All are on Google Fonts, so `<link>` them in `<head>`.
@@ -52,6 +54,8 @@ Pairing headings and body from *different* families only works when they contras
 More pairings and faces from the customization guides: **Playfair Display + Inter** (elegant), **Instrument Serif + Inter** (contemporary serif), **Space Grotesk + Inter** (tech/data; Space Grotesk reads futuristic), **Nunito** (rounded, friendly), **Quicksand** (playful). Newsreader has a particularly good italic. Serif titles suit newspaper/book-style apps.
 
 The AI-default typography tell is titles that are too bold with excessive tracking. Fix: Medium (500) / Semibold (600) headings with tighter tracking — around −0.025em on h1, −0.01em on h2.
+
+Weight-to-role ladder: Light 300 for refined subtitles, Regular 400 for body, Medium 500 for emphasis and subheadings, Semibold 600 for buttons and strong emphasis, Bold 700 for headings only. Tracking-to-mood: tight reads modern/condensed, tighter reads premium, normal for body, wide only sparingly. Usable ranges: headings −0.05em to +0.02em, body −0.02em to +0.02em, ALL CAPS +0.02em to +0.15em (~+0.05em default, up to +0.1em for extra-wide label treatments).
 
 ## Typography prompt template
 
@@ -81,6 +85,7 @@ Worked examples from `/learn/prompt-for-typography`, condensed to their specs:
 - **Editorial blog** — Playfair Display titles 56px/700/1.1 line-height, section headings 32px/600/1.2, Merriweather body 18px/400/1.6, pull quotes Playfair italic 24px/1.4, category labels Merriweather Bold 12px ALL CAPS +0.05em, 680px text column.
 - **SaaS landing** — Bricolage Grotesque hero 64px/700/−0.03em, feature titles 28px/600/−0.01em, Inter UI text 16px/400/1.5, buttons Inter 14px/600/+0.01em.
 - **E-commerce** — Plus Jakarta Sans throughout: page titles 40px/800, product names 24px/700/1.2, descriptions 16px/400/1.5, prices 18px/700, category labels 12px/600/+0.02em.
+- **Modern business site** — headings 48px/700/−0.02em, subheadings 24px/600/−0.01em, body 16px/400/1.5, buttons 16px/600, captions 12px/400/+0.02em.
 
 ## Motion
 
@@ -107,7 +112,7 @@ Hover and button feedback specifically should stay **under 300ms** — the guida
 
 (Aura's `/learn/tips-for-prompting` page separately suggests **150ms** between list items; both figures are aura's published guidance. Default to 100ms.)
 
-Other named recipes worth reaching for: **blur-in** (`filter: blur(10px)` → `blur(0)` on viewport entry — reads as expensive, costs nothing), **clipped reveal** (clip-path wipe left-to-right over 800ms, ease-out), **gradient text** (animate the gradient position over ~3s in a loop), **3D flip** (rotateY with perspective, ~700ms).
+Other named recipes worth reaching for: **blur-in** (`filter: blur(10px)` → `blur(0)` on viewport entry — reads as expensive, costs nothing), **clipped reveal** (clip-path wipe left-to-right over 800ms, ease-out), **gradient text** (animate the gradient position over ~3s in a loop), **3D flip** (rotateY with perspective, ~700ms). A **negative `animation-delay`** (e.g. `-2s`) starts a looping animation partway through its cycle — the cheap way to desync repeated loops so they don't pulse in unison. Bounce easing exists as an option, but reserve it for genuinely playful moments; ease-out and ease-in-out cover everything else. Animate only headings or key phrases, never full paragraphs.
 
 **Interaction recipes** from `/learn/prompt-for-animation`, with aura's own numbers:
 
@@ -123,7 +128,7 @@ Other named recipes worth reaching for: **blur-in** (`filter: blur(10px)` → `b
 
 Alert and toast motion has its own rules: match intensity to importance (subtle for info, more noticeable for warnings/errors), auto-dismiss only non-critical alerts and keep errors visible until acknowledged, indicate remaining time on auto-dismissing alerts, and give alerts proper ARIA roles so screen readers announce them.
 
-Scroll-reveal implementation rules from the Gemini animations guide: use `animation-fill-mode: both` rather than `forwards`, and never leave elements resting at `opacity: 0` before the animation runs — content must survive if scripts fail. Background reveals: clip-path, column by column. On dark backgrounds, stronger shadows are allowed than the light-mode defaults — and a single harsh shadow is always wrong; layer them.
+Scroll-reveal implementation rules from the Gemini animations guide: use `animation-fill-mode: both` rather than `forwards`, and never leave elements resting at `opacity: 0` before the animation runs — content must survive if scripts fail. Directional offsets: content entering from the left slides from `translateX(-30px)`, from the right `+30px`, from below `translateY(20px)`. Background reveals: clip-path, column by column. On dark backgrounds, stronger shadows are allowed than the light-mode defaults — and a single harsh shadow is always wrong; layer them.
 
 Shader and canvas effects must name the technology ("Three.js", "shader") in the prompt, or the model recreates the effect in CSS and fails.
 
@@ -144,17 +149,19 @@ Named visual languages from `/learn/prompt-for-styling` — naming one beats des
 | **iOS** | Rounded corners and depth; native-feeling consumer apps |
 | **Material** | Elevation and shadows carry hierarchy; Android / Google-style interfaces |
 | **Neumorphic** | Soft extruded plastic-like surfaces; tactile, creative apps |
-| **Brutalist** | Bold raw geometric elements, high contrast; artistic portfolios |
+| **Brutalist** | Bold raw geometric elements, high contrast; artistic portfolios — expand with: bold typography, sharp spacing, strong grid blocks, high-contrast sections, confident image treatment, direct raw visual rhythm |
+| **Outline** | Transparent backgrounds with visible borders; airy, structural |
+| **Minimalist** | Simple, clean design with subtle elements; content-first pages |
 
-Color psychology, as aura prompts it: **blue** = trust/stability (corporate, finance), **green** = growth and positive values, **red** = energy/urgency (CTAs, warnings, negative values), **purple** = creativity/luxury.
+Color psychology, as aura prompts it: **blue** = trust/stability (corporate, finance), **green** = growth and positive values, **red** = energy/urgency (CTAs, warnings, negative values), **purple** = creativity/luxury, **yellow** = optimism/creativity, **gray** = neutrality/sophistication. Limit a page to 3–5 colors total.
 
-Breakpoint strategy: mobile 0–640px (single column, large touch targets, simplified nav), tablet 641–1024px (two columns, adaptive nav), desktop 1025px+ (multi-column, hover states, detailed interactions).
+Breakpoint strategy: mobile below 768px (single column, large touch targets, simplified nav), tablet 768–1023px (two columns, adaptive nav), desktop 1024px+ (multi-column, hover states, detailed interactions). (Aura's guides vary on the mobile/tablet split — the layout guide still uses 640px — but 768/1024 is the current default across the styling and prompting guides.)
 
 The guide's example prompts follow a **style-first shape**: name the style type, theme, primary accent hex, shadow level, per-theme background/border colors, target device, supporting palette, and an accessibility floor — e.g. "Create a modern SaaS dashboard with glassmorphism design using an adaptive theme… blue (#3B82F6) as the primary accent… background white in light mode and dark gray (#111827) in dark mode… accessible with WCAG AA compliance."
 
-Color-harmony vocabulary for prompts: **monochromatic** (elegant, cohesive), **complementary** (high contrast), **triadic** (vibrant, balanced). Named palette alternatives to the default AI purple, with moods: **Sunset** (warm, energetic), **Emerald** (fresh, growth), **Amber** (confident, premium), **Sky** (calm, trustworthy); try stone over gray for warmer neutrals.
+Color-harmony vocabulary for prompts: **monochromatic** (elegant, cohesive), **analogous** (adjacent on the wheel — harmonious, low tension), **complementary** (high contrast), **triadic** (vibrant, balanced). Named palette alternatives to the default AI purple, with moods: **Sunset** (warm, energetic), **Emerald** (fresh, growth), **Amber** (confident, premium), **Sky** (calm, trustworthy); try stone over gray for warmer neutrals.
 
-Tailwind vocabulary that makes prompts precise: color numbers 100–200 = light-mode backgrounds, 500–600 = primary interactive colors, 800–900 = dark-mode backgrounds; spacing on the 4-point grid — mobile padding 12–16px, desktop 32–40px, never arbitrary values like 25px.
+Tailwind vocabulary that makes prompts precise: color numbers 100–200 = light-mode backgrounds, 500–600 = primary interactive colors, 800–900 = dark-mode backgrounds; spacing on the 4-point grid (Tailwind unit 1 = 4px, 4 = 16px, 8 = 32px) — mobile padding 12–16px, desktop 32–40px, never arbitrary values like 25px.
 
 ## Avoiding AI slop
 
@@ -204,7 +211,7 @@ The four responsive patterns aura names, which describe *how* a layout should ch
 
 "Make it responsive" is the weakest possible instruction here. Name the pattern and the breakpoints.
 
-When specifying a grid, aura's checklist is: columns per breakpoint, gap sizes, whether items are equal-height or aspect-ratio-locked, which items span multiple rows/columns, and min/max item sizes.
+When specifying a grid, aura's checklist is: columns per breakpoint, gap sizes, whether items are equal-height or aspect-ratio-locked, which items span multiple rows/columns, and min/max item sizes. Default gaps when the brief doesn't say: 16px horizontal, 24px vertical; 24px between sections, 16px inside cards and between components.
 
 Bento principles from the layout guide: larger cells signal more important content; keep cell spacing consistent; found the layout on a grid system (4×4, 3×3); keep it balanced despite mixed sizes; and plan the single-column mobile collapse *including its stacking order*.
 
@@ -230,8 +237,10 @@ For mockups, framing the UI lifts it considerably:
 - Browser window with macOS traffic lights (red/yellow/green, top-left)
 - iPhone frame with notch / Dynamic Island
 - iPad Pro frame, thin bezels, rounded corners
+- Laptop/MacBook frame, screen tilted ~15°
+- Desktop monitor, thin bezels, power button, visible stand
 
-Name the exact device — "iPhone 15 Pro" beats "a phone frame". Adding environment (angle, shadow, surface) makes it read as a real product shot. Aura's fill-in template:
+Name the exact device — "iPhone 15 Pro" beats "a phone frame". Adding environment (angle, shadow, surface) makes it read as a real product shot. Tilt angles in aura's examples range from 10° (phone) to 15° (iPad/laptop) — either reads natural. Aura's fill-in template:
 
 ```
 Create a {design type} and place it inside a {specific device model} frame.
@@ -245,9 +254,9 @@ Contextual elements are what sell the frame: URL bars in browser chrome, status 
 
 **Plan media as a per-section system**, not one hero image: hero, features, use cases, social proof, product screenshots, background motion, CTA. Subjects must be contextual, never generic: "this fintech product needs a security dashboard" — not "business person / team / abstract gradient".
 
-**Video restraint taxonomy:** *loop* = subtle ambient motion (hero backgrounds, environments); *once* = first-load reveal, then stop; *hover* = cards and galleries, so "the page stays calm until the user shows intent". Don't animate every section — "if every section moves, nothing feels important." Video earns its place only for atmosphere behind copy, product interactions clearer in motion, or hover/loop moments.
+**Video restraint taxonomy:** *loop* = subtle ambient motion (hero backgrounds, environments); *once* = first-load reveal, then stop; *hover* = cards and galleries, so "the page stays calm until the user shows intent". Don't animate every section — "if every section moves, nothing feels important." Video earns its place only for atmosphere behind copy, product interactions clearer in motion, or hover/loop moments. Never auto-play content without controls. The broader test for any interactive element: does it clarify the product's core promise? A before/after slider fits an interior-design page because transformation *is* the promise; the same slider on a pricing page is decoration.
 
-**Generation workflow:** generate all image slots in one batch using the surrounding page copy as context; regenerate weak ones individually. Fallback prompt for any slot: the section's own title. For image-to-video, pick the one image where motion clarifies the product; keep the clip short, readable, and palette-matched to its still.
+**Generation workflow:** generate all image slots in one batch using the surrounding page copy as context; regenerate weak ones individually. Fallback prompt for any slot: the section's own title. When attaching a reference image to steer generation, it controls five levers: subject matter, perspective, color and lighting, product context, and placement. Sources beyond generation: 4K Unsplash for high-res backgrounds; Midjourney or Nano Banana for replacing broken or generic AI images. For image-to-video, pick the one image where motion clarifies the product; keep the clip short, readable, and palette-matched to its still.
 
 **Technical floor:** 2× resolution for retina, WebP with `<picture>` fallback, `loading="lazy"`, explicit width/height. All images share palette and style. Audit for: too-perfect faces, wrong hands, nonsensical product screenshots, and broken image URLs (a known AI failure — check every src resolves).
 
@@ -257,7 +266,9 @@ Contextual elements are what sell the frame: URL bars in browser chrome, status 
 
 Style adjectives ("skeuomorphic", "premium") explore a direction but leave surfaces, shadow depth, type scale, and component relationships to guesswork. A DESIGN.md worth passing via `--design` specifies: mood; surfaces and materials; type scale and font direction; color and contrast rules; button and card treatment; image/video behavior; section rhythm and spacing; pricing, CTA, and responsive patterns; motion rules.
 
-The best source is a page that already works: distill a successful generation into those rules and save it — the "save the working system" step of the slop fix-loop, and how a one-off win becomes a repeatable house style. The 12,000-character truncation still applies; front-load what matters.
+The best source is a page that already works: distill a successful generation into those rules and save it — the "save the working system" step of the slop fix-loop, and how a one-off win becomes a repeatable house style. A second on-ramp: distill a live site you admire into the same rules ("design DNA" — structure, layout, visual direction, spacing, section logic) to understand *why* it feels premium, not to copy it. The 12,000-character truncation still applies; front-load what matters.
+
+Split context by kind: reusable product rules (naming, tone, hard constraints) belong in the agent's standing context (CLAUDE.md/AGENTS.md); a DESIGN.md carries visual DNA and travels with `--design` only when the page needs that look.
 
 ## Libraries for richer pages
 
@@ -272,6 +283,9 @@ Only when the page genuinely calls for it, and remember each is a network depend
 | **COBE.js** | Interactive 3D globe (tiny) |
 | **Particles.js** | Particle backgrounds |
 | **Matter.js** | 2D physics interactions |
+| **Spline** | Interactive 3D scenes and backgrounds, design-tool workflow |
+
+Inspiration sources, by what you need: Supahero.io (hero sections), Bentogrids.com (bento/feature layouts), CTA.gallery (CTAs), Mobbin.com (real shipped products), Dribbble (general, filter to web design), Unicorn.studio (animated backgrounds).
 
 Component sources aura lifts from: UIVerse, CodePen, 21st.dev, Codrops, React Bits. The transplant trick: copy a component's HTML/CSS into the prompt with "change style" to restyle one element into the page's system.
 
@@ -279,6 +293,8 @@ Component sources aura lifts from: UIVerse, CodePen, 21st.dev, Codrops, React Bi
 
 For a human writing the prompt, or an agent composing one for `generate.mjs`:
 
+- **Mood vs. mechanics.** "Premium cinematic landing page" gives the model a mood; naming scrolling behavior, animation timing, 3D depth, and page pacing gives it mechanics. Mechanics win.
+- **Explore breadth before refining depth.** Run the same brief through 2–3 different token sets or directions, keep the strongest foundation, then iterate on that one. The named mistake is trying to perfect the first output.
 - **Chain, don't one-shot.** Aura's own guidance treats the first output as a draft — then refine copy, motion, missing sections separately. This is what the `iterate` intent is for.
 - **Name breakpoints explicitly.** "3 columns above 1024px, 2 from 768–1023px, 1 below" beats "make it responsive".
 - **Reference known products** for style ("in the style of Apple's iOS settings"). Note: `SKILL.md` forbids naming these in the *output copy*, not in your prompt.
@@ -286,6 +302,7 @@ For a human writing the prompt, or an agent composing one for `generate.mjs`:
 - **Persona-based prompting.** "…as if you were an experienced UI designer specializing in SaaS products."
 - **Ask for accessibility explicitly.** "WCAG 2.1 AA compliance, proper aria labels, keyboard navigation, focus states" — reinforces the quality floor from the prompt side.
 - **Share a snippet you like** and ask for the page to follow its component structure.
+- **Write a real `<title>`.** A clear promise for the specific page, plus the brand when it helps recognition — never "Home", "Landing Page", or "Page 1".
 
 Meng To's own template, structurally:
 
