@@ -1,12 +1,10 @@
 /**
  * Design-system token catalogue.
  *
- * These are the options aura.build offers in its DESIGN.md picker, with the
- * descriptions kept verbatim from `designSystemPromptContext` in its client
- * bundle. The descriptions matter more than the labels: picking an option in
- * aura doesn't set a CSS variable, it appends the description sentence to the
- * prompt. So these strings *are* the mechanism, and paraphrasing them loses
- * whatever tuning went into the originals.
+ * The descriptions matter more than the labels: selecting an option doesn't
+ * set a CSS variable, it appends the description sentence to the prompt. So
+ * these strings *are* the mechanism — edit them deliberately, since rewording
+ * a description changes what the model is told.
  *
  * Consumed by generate.mjs (--palette, --fonts, …) and by the agent, which can
  * present these as choices when a brief doesn't pin down a direction.
@@ -270,9 +268,9 @@ export const POLISH = {
 };
 
 /**
- * Page sections. Aura sends these as content requirements while explicitly
- * telling the model *not* to treat the list order as the page order — worth
- * preserving, since a list of sections otherwise reads as an outline.
+ * Page sections. These go into the prompt as content requirements while
+ * explicitly telling the model *not* to treat the list order as the page
+ * order — otherwise a list of sections reads as an outline.
  */
 export const SECTIONS = {
   hero: "Use a strong above-the-fold hero that establishes the offer, visual direction, primary action, and brand tone.",

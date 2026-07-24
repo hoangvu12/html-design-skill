@@ -1,6 +1,6 @@
-# Aura's design-token vocabulary
+# Design-token vocabulary
 
-Extracted from `designSystemPromptContext-BnlLfRb1.js` in aura.build's client bundle — the module that turns its DESIGN.md picker into prompt text. These are the exact options aura offers its own users, so they're a vetted vocabulary rather than invented suggestions.
+Matches the design-token options aura.build offers in its DESIGN.md picker, so this is a vetted vocabulary rather than invented suggestions.
 
 Use this when a brief is vague ("make it look premium") and needs to be turned into concrete constraints, or when composing a DESIGN.md to pass via `--design`.
 
@@ -8,7 +8,7 @@ Use this when a brief is vague ("make it look premium") and needs to be turned i
 
 ## Shadows
 
-Aura ships three exact shadow utilities under the label "Beautiful Shadows Skill". Copy them verbatim — the layered stacks are what separate them from Tailwind's defaults, and retyping them approximately defeats the point.
+Three exact "beautiful shadow" utilities. Copy them verbatim — the layered stacks are what separate them from Tailwind's defaults, and retyping them approximately defeats the point.
 
 **Beautiful sm** — compact cards, form controls, pills, quieter surfaces:
 ```
@@ -27,7 +27,7 @@ shadow-[0_2.8px_2.2px_rgba(0,_0,_0,_0.034),_0_6.7px_5.3px_rgba(0,_0,_0,_0.048),_
 
 Rules that ship with them: don't mix these with default Tailwind shadow scales on the same component, and keep them neutral — don't tint them with strong colors.
 
-Aura's separate elevation hierarchy, for deciding *which* level an element gets: L1 cards and panels → L2 buttons and inputs → L3 dropdowns and tooltips → L4 modals and overlays. Keep shadow direction consistent (usually bottom-right) and test in both themes.
+A separate elevation hierarchy decides *which* level an element gets: L1 cards and panels → L2 buttons and inputs → L3 dropdowns and tooltips → L4 modals and overlays. Keep shadow direction consistent (usually bottom-right) and test in both themes.
 
 ## Font pairings
 
@@ -91,7 +91,7 @@ Distribution rule (60-30-10): roughly 70–80% neutrals for text/backgrounds/bor
 
 Available section types: hero, features, testimonials/proof, footer, journey, pricing, contact, trusted-by, story, about, gallery, structured list, bento.
 
-The instruction aura wraps them in matters more than the list:
+The instruction that wraps them matters more than the list:
 
 > Treat these as content requirements, then choose the natural information architecture and page flow for the product instead of following the list order.
 
@@ -106,7 +106,7 @@ Section briefs worth borrowing verbatim:
 
 Solar Linear (clean stroke), Solar Duotone Bold (two-tone emphasis for hero/callouts), Solar Broken (technical, distinctive), Lucide (crisp minimal line), MingCute Line (rounded friendly), MingCute Fill (weightier filled moments), IconaMoon (contemporary balanced), Basil (soft, product-app character).
 
-Note aura's own markup: `<iconify-icon>` elements, **not** full inline SVG. See `icons.md`.
+Use `<iconify-icon>` elements, **not** full inline SVG. See `icons.md`.
 
 ## Product tone
 
@@ -116,4 +116,4 @@ Note aura's own markup: `<iconify-icon>` elements, **not** full inline SVG. See 
 
 ## Note on DESIGN.md size
 
-Aura truncates an attached DESIGN.md at **12,000 characters**, appending `<!-- DESIGN.md truncated for prompt size -->`. Anything longer is silently cut, so front-load what matters when writing one for `--design`.
+An attached DESIGN.md is truncated at **12,000 characters** (a `<!-- DESIGN.md truncated for prompt size -->` comment marks the cut). Anything longer is silently dropped, so front-load what matters when writing one for `--design`.

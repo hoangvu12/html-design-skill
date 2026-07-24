@@ -2,7 +2,7 @@
 
 Frozen briefs to re-run after any change to `scripts/lib/prompt.mjs` or `scripts/lib/tokens.mjs`. Per Anthropic's skill-authoring guidance: evaluations are the source of truth for whether a change helped — compare a run against the expected behaviors below rather than eyeballing the diff of the instruction text.
 
-Grade each run with `node scripts/verify.mjs <out.html>` plus the scenario-specific expectations. Two prompt-level regressions have already been caught by exactly these kinds of checks (see `reference/provenance.md`): motion shipping without `prefers-reduced-motion`, and `text-[Npx]` violations on screenshot rebuilds.
+Grade each run with `node scripts/verify.mjs <out.html>` plus the scenario-specific expectations. Two prompt-level regressions have already been caught by exactly these kinds of checks: motion shipping without `prefers-reduced-motion`, and `text-[Npx]` violations on screenshot rebuilds.
 
 ## 1. `create` — token-driven dashboard
 

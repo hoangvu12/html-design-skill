@@ -90,7 +90,7 @@ function base(iconKey) {
     `Target this scale: display text-5xl, headings text-3xl, subheadings text-2xl, body text-base, ` +
     `small text-sm, captions text-xs. When no font is specified, prefer Inter, Geist, Plus Jakarta Sans, ` +
     `or Manrope from Google Fonts, and actually load it in the head.` +
-    // --- Elevation (aura's "Beautiful Shadows Skill", verbatim) -----------
+    // --- Elevation (layered "beautiful shadows" utilities) ----------------
     // The layered stacks are the whole point; approximating them collapses
     // back to the default Tailwind look these exist to replace.
     `\n\nWhen a surface needs elevation, use these exact utilities rather than the default Tailwind shadow scale. ` +
@@ -110,7 +110,7 @@ function base(iconKey) {
     // --- Content ---------------------------------------------------------
     `\n\nWrite real, specific copy — never Lorem ipsum, "Your headline here", or "Feature One". Invent plausible ` +
     `product names, concrete numbers, and real-sounding testimonials. For logos, use letters only with tight tracking.` +
-    // --- Anti-generic guardrails (from aura's DESIGN.md guardrails) -------
+    // --- Anti-generic guardrails ------------------------------------------
     `\n\nDo not flatten the design into a generic card grid or generic SaaS sections. Give the first viewport a clear ` +
     `focal point. Keep buttons, cards, and badges aligned to the same radius and border language.` +
     `\n\nRequired head: ${TAILWIND_CDN} ${lib.scriptTag}` +
@@ -158,9 +158,8 @@ const REMIX_ADDON = " Adapt while respecting the original.";
  * High-fidelity reconstruction from a screenshot or source page.
  *
  * `create` is the wrong mode for this: its "be creative with fonts and layouts"
- * pull actively fights faithful reproduction. The constraints below mirror the
- * structure aura uses for template recreation — match the source rather than
- * producing a cleaned-up reinterpretation of it.
+ * pull actively fights faithful reproduction. The constraints below exist to
+ * match the source rather than produce a cleaned-up reinterpretation of it.
  */
 const RECREATE_ADDON =
   " Reproduce the reference with high visual fidelity. The result must match the supplied reference, not a" +
@@ -190,9 +189,9 @@ const ADDONS = {
 export const INTENTS = Object.keys(ADDONS);
 
 /**
- * Verbatim preamble aura injects when a design system is attached. The final
- * clause matters most: it resolves conflicts in favour of the direct source, so
- * a design system can't override an explicit screenshot or user request.
+ * Preamble injected when a design system is attached. The final clause
+ * matters most: it resolves conflicts in favour of the direct source, so a
+ * design system can't override an explicit screenshot or user request.
  */
 const DESIGN_SYSTEM_PREAMBLE =
   "Design system context:\nTreat this as supplemental design-system guidance for the prompt. Preserve its colors," +
@@ -200,12 +199,11 @@ const DESIGN_SYSTEM_PREAMBLE =
   " direction, accessibility cues, and motion preferences. If this conflicts with a direct screenshot, source HTML," +
   " or explicit user request, the direct source wins.";
 
-/** Aura truncates an attached DESIGN.md at this length before sending it. */
+/** An attached DESIGN.md is truncated at this length before sending. */
 const DESIGN_MD_LIMIT = 12000;
 
 /**
- * Builds the design-system block from token selections and/or a DESIGN.md,
- * mirroring the structure aura assembles in `designSystemPromptContext`.
+ * Builds the design-system block from token selections and/or a DESIGN.md.
  *
  * `selections` is `{ groupKey: option }` where each option is the catalogue
  * entry ({label, description}); `polish` and `sections` are arrays of entries.
@@ -232,9 +230,9 @@ export function buildDesignSystemBlock({
     );
   }
 
-  // Aura pairs the section list with an explicit instruction not to read the
-  // list as a page outline — without it, a list of sections gets rendered in
-  // the order given, which is rarely the right information architecture.
+  // The section list needs an explicit instruction not to be read as a page
+  // outline — without it, a list of sections gets rendered in the order
+  // given, which is rarely the right information architecture.
   if (sections.length) {
     settings.push(
       `Page section types to include: ${sections.map((s) => s.id).join(", ")}. ` +

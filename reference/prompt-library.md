@@ -1,6 +1,6 @@
 # Prompt library
 
-Verbatim, reusable prompt fragments from aura.build's video-guide companion pages (the `/learn` video articles — they carry full written guides, not just embeds). Copy into `generate.mjs` prompts as-is or lightly adapted. See `provenance.md` for the sweep that collected these.
+Reusable prompt fragments adapted from aura.build's published `/learn` guides. Copy into `generate.mjs` prompts as-is or lightly adapted.
 
 **Contents:** [Model notes (Gemini)](#model-notes-gemini) · [Reference-image prompts](#reference-image-prompts) · [Style Thief](#style-thief) · [Scroll & entrance animation](#scroll--entrance-animation) · [Animation fragments](#animation-fragments) · [Guard phrases](#guard-phrases) · [Media prompts](#media-prompts) · [Structured briefs](#structured-briefs)
 
@@ -44,7 +44,7 @@ Then on a new generation: "Adapt to this style" + paste the JSON. The JSON also 
 
 ## Scroll & entrance animation
 
-Aura's scroll-reveal instruction, verbatim:
+The scroll-reveal instruction, from aura's animation guide:
 
 > Animate when in view: fade in, slide in, blur in, element by element. Use 'both' instead of 'forwards'. Don't use opacity 0. Add a clip animation to the background, column by column using clip-path.
 

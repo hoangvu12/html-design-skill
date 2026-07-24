@@ -157,9 +157,8 @@ Treat the first output as a draft. Aura's own guidance is to refine copy, motion
 
 - `reference/design-system.md` — the token catalogue: palettes, font pairings, spacing/radius/elevation/motion, section briefs, exact shadow utilities. **Read when a brief is vague** or when writing a DESIGN.md.
 - `reference/design-tips.md` — type scale and responsive ramp, motion duration table, named layout patterns, device framing, media rules, AI-slop tells, prompt-composition technique
-- `reference/prompt-library.md` — verbatim prompt fragments and Gemini model notes; **read when composing animation, reference-image, or media prompts**
+- `reference/prompt-library.md` — reusable prompt fragments and Gemini model notes; **read when composing animation, reference-image, or media prompts**
 - `reference/icons.md` — icon libraries and what `--icons` accepts
-- `reference/provenance.md` — where these rules came from, and the scope rule for future edits
 - `evals/evals.md` — frozen briefs with expected behaviors; **re-run after any edit to `prompt.mjs` or `tokens.mjs`**
 - `scripts/verify.mjs` — the Step 5 quality gate; run it, don't reimplement it
 - `scripts/lib/prompt.mjs` — **the design rules themselves.** Edit here, not in this file.

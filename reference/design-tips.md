@@ -309,5 +309,3 @@ The shape is the lesson: reference, then components, then styling, then motion, 
 - https://www.aura.build/learn/prompt-for-layout — layout builder, worked prompts, device-framing template
 - https://www.aura.build/learn — video curriculum (DESIGN.md workflow, avoiding AI slop, model comparisons, Gemini-specific sessions)
 - Creator: Meng To — https://aura.build/meng
-
-See `provenance.md` for which page each figure came from and what the live-browser verification pass established about the interactive widgets.

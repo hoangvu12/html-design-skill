@@ -40,7 +40,7 @@ One script, every icon set. No init call needed — it resolves icons at runtime
 
 Usage: `<iconify-icon icon="PREFIX:icon-name"></iconify-icon>`
 
-Aura's own prompt specifies the `<iconify-icon>` custom element and explicitly says to use it **instead of pasting full inline SVG** — inline SVG bloats the file and loses the single point of control over sizing and stroke. The older `<span class="iconify" data-icon="…">` form still works and Iconify upgrades it in place, but prefer the element.
+Use the `<iconify-icon>` custom element **instead of pasting full inline SVG** — inline SVG bloats the file and loses the single point of control over sizing and stroke. The older `<span class="iconify" data-icon="…">` form still works and Iconify upgrades it in place, but prefer the element.
 
 | Set | Prefix | Example |
 |---|---|---|
