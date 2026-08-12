@@ -43,13 +43,14 @@ const TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
 const REDIRECT_PORT = 8765;
 const REDIRECT_URI = `http://localhost:${REDIRECT_PORT}`;
 
-// Prod by default. Google also runs a daily build that carries models before
-// they finish rolling out to prod — set HTML_DESIGN_CODE_ASSIST_HOST to
-// https://daily-cloudcode-pa.googleapis.com for a superset catalogue, at the
-// cost of running against a daily build.
+// Daily by default — the prod host shares an OAuth-client-scoped rate-limit
+// bucket that's regularly saturated, while the daily build runs on a separate
+// pool with the same models + a stronger per-minute budget. Set
+// HTML_DESIGN_CODE_ASSIST_HOST=https://cloudcode-pa.googleapis.com to opt back
+// into prod if you hit model-coverage differences on daily.
 const HOST =
   process.env.HTML_DESIGN_CODE_ASSIST_HOST ||
-  "https://cloudcode-pa.googleapis.com";
+  "https://daily-cloudcode-pa.googleapis.com";
 const BASE = `${HOST}/v1internal`;
 
 // A bare or auth-only request 404s on the newer model routes — the User-Agent is
@@ -387,9 +388,14 @@ export async function resolveModel(preferred) {
 let counter = 0;
 
 /**
- * Calls generateContent through the Code Assist envelope.
- * `systemInstruction` is a first-class field of the Gemini request, which is
- * what makes this a clean fit for a fixed design instruction.
+ * Calls streamGenerateContent through the Code Assist envelope and reassembles
+ * the SSE event stream back into a single text block. `systemInstruction` is
+ * a first-class field of the Gemini request, which is what makes this a clean
+ * fit for a fixed design instruction.
+ *
+ * Streaming is preferred over the unary :generateContent route because they
+ * run against separate per-OAuth-client rate-limit buckets, and the unary one
+ * is routinely saturated on the public Antigravity client.
  */
 export async function generate({
   model,
@@ -401,11 +407,12 @@ export async function generate({
   const accessToken = await getAccessToken();
   const project = await getProject(accessToken);
 
-  const res = await fetch(`${BASE}:generateContent`, {
+  const res = await fetch(`${BASE}:streamGenerateContent?alt=sse`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${accessToken}`,
       "Content-Type": "application/json",
+      Accept: "text/event-stream",
       ...AG_HEADERS,
     },
     signal,
@@ -422,21 +429,93 @@ export async function generate({
     }),
   });
 
+  // The server returns errors as JSON (not SSE) even on the stream endpoint.
+  // Surface those as the same message shape as before so the CLI's catch
+  // block doesn't need to change.
   if (!res.ok) {
     const text = await res.text();
     throw new Error(
       `generateContent failed (${res.status}): ${text.slice(0, 400)}`,
     );
   }
+  const ct = (res.headers.get("content-type") || "").split(";")[0].trim();
+  if (ct !== "text/event-stream") {
+    // Daily sometimes buffers the whole response when the reply is tiny —
+    // treat it as a regular envelope and unwrap the same way.
+    const json = await res.json();
+    return unwrapText(json);
+  }
 
-  const json = await res.json();
-  // Unwrap the Code Assist envelope.
+  const finalText = await readSseText(res.body);
+  if (!finalText) {
+    throw new Error("Model returned no text.");
+  }
+  return finalText;
+}
+
+/** Walks an SSE byte stream and concatenates every non-empty text part. */
+async function readSseText(body) {
+  const reader = body.getReader();
+  const decoder = new TextDecoder("utf-8");
+  let buf = "";
+  let out = "";
+  let finishReason = null;
+
+  const flushEvent = (event) => {
+    for (const line of event.split("\n")) {
+      if (!line.startsWith("data:")) continue;
+      const payload = line.slice(5).trim();
+      if (!payload) continue;
+      let chunk;
+      try {
+        chunk = JSON.parse(payload);
+      } catch {
+        continue;
+      }
+      const inner = chunk.response ?? chunk;
+      const candidate = inner.candidates?.[0];
+      if (!candidate) continue;
+      const parts = candidate.content?.parts ?? [];
+      for (const p of parts) {
+        if (p.text) out += p.text;
+      }
+      if (candidate.finishReason) finishReason = candidate.finishReason;
+    }
+  };
+
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) {
+      // Some servers don't terminate the final event with a blank line, so
+      // any residue in `buf` is the tail of the last event.
+      if (buf.trim()) flushEvent(buf);
+      break;
+    }
+    buf += decoder.decode(value, { stream: true });
+
+    // Events are separated by a blank line. Split on \n\n so a partial chunk
+    // can be re-buffered on the next read.
+    let sep;
+    while ((sep = buf.indexOf("\n\n")) !== -1) {
+      const event = buf.slice(0, sep);
+      buf = buf.slice(sep + 2);
+      flushEvent(event);
+    }
+  }
+
+  if (!out && finishReason) {
+    throw new Error(`Model returned no text (finishReason: ${finishReason}).`);
+  }
+  return out;
+}
+
+/** Mirror of the unary parser — used when the daily host buffers as JSON. */
+function unwrapText(json) {
   const inner = json.response ?? json;
   const candidate = inner.candidates?.[0];
   const text = (candidate?.content?.parts ?? [])
     .map((p) => p.text || "")
     .join("");
-
   if (!text) {
     const reason = candidate?.finishReason;
     throw new Error(
